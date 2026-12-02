@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b1220" id="themeColorMeta">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>CodeSplit Mobile</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--panel2:#17243a;--line:#263750;--text:#e8eef8;--muted:#9aabc2;--blue:#4f8cff;--green:#28c995;--editor:#0d1727;--preview:#fff;--previewText:#111}
+:root[data-theme="light"]{color-scheme:light;--bg:#eef2f8;--panel:#ffffff;--panel2:#e8eef7;--line:#cbd5e1;--text:#172338;--muted:#64748b;--blue:#2563eb;--green:#0f9f72;--editor:#f7f9fc;--preview:#fff;--previewText:#111}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+.app{height:100vh;height:100dvh;width:100vw;display:flex;flex-direction:column;padding:8px;gap:8px;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px}
+.brand{font-weight:800;font-size:16px;letter-spacing:.2px}.brand span{color:var(--blue)}
+.actions{display:flex;gap:6px}
+button,select{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:8px 10px;font-size:12px;font-weight:650}
+button.primary{background:var(--blue);border-color:var(--blue);color:white}
+button:active{transform:scale(.97)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:7px}
+.toolbar label{font-size:11px;color:var(--muted);font-weight:700}
+.workspace{display:flex;flex:1;min-height:0;gap:7px}
+.pane{min-width:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.editor-pane{flex:0 0 60%}.preview-pane{flex:1}
+.pane-head{height:36px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 9px;border-bottom:1px solid var(--line);font-size:11px;font-weight:750;color:#c8d5e8}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-right:5px}
+#code{flex:1;width:100%;resize:none;border:0;outline:0;background:var(--editor);color:var(--text);padding:11px 9px;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto}
+#output{flex:1;width:100%;border:0;background:var(--preview);color:var(--previewText);min-height:0}
+#console{display:none;flex:1;overflow:auto;white-space:pre-wrap;word-break:break-word;background:var(--editor);color:var(--text);padding:10px;font:11px/1.5 ui-monospace,monospace}
+.status{font-size:10px;color:var(--muted);padding:7px 9px;border-top:1px solid var(--line);min-height:29px}
+.footer{font-size:10px;color:var(--muted);text-align:center;flex-shrink:0}
+@media(max-height:480px){.app{padding:6px;gap:5px}.top{min-height:32px}.pane-head{height:29px}.status{padding:4px 7px;min-height:22px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">Code<span>Split</span> <small style="font-size:10px;color:#9aabc2;font-weight:500">MOBILE</small></div>
+    <div class="actions">
+      <button class="icon-btn" id="newBtn" aria-label="Novo ficheiro" title="Novo ficheiro">＋</button>
+      <button class="icon-btn" id="saveBtn" aria-label="Guardar ficheiro" title="Guardar na memória do telemóvel">💾</button>
+      <button class="icon-btn" id="closeBtn" aria-label="Fechar app" title="Fechar app">×</button>
+      <button class="icon-btn" id="menuBtn" aria-label="Definições" title="Definições">☰</button>
+      <button class="primary" id="runBtn">▶ Executar</button>
+    </div>
+  </header>
+  <div class="toolbar">
+    <label for="language">LINGUAGEM</label>
+    <select id="language" aria-label="Escolher linguagem">
+      <option value="html">HTML</option>
+      <option value="css">CSS</option>
+      <option value="python">Python</option>
+      <option value="c">C</option>
+    </select>
+    <button id="autoBtn" class="primary">● Tempo real: ON</button>
+  </div>
+  <main class="workspace">
+    <section class="pane editor-pane">
+      <div class="pane-head"><span>〈/〉 CÓDIGO</span><span id="lineCount">1 linha</span></div>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+      <div class="status" id="editorStatus">Edita o código aqui</div>
+    </section>
+    <section class="pane preview-pane">
+      <div class="pane-head"><span><i class="dot"></i>RESULTADO</span><span id="resultType">HTML</span></div>
+      <iframe id="output" sandbox="allow-scripts"></iframe>
+      <pre id="console"></pre>
+      <div class="status" id="runStatus">Pronto para executar</div>
+    </section>
+  </main>
+  <div class="footer">CodeSplit Mobile • Editor e pré-visualizador</div>
+</div>
+<section class="settings-panel" id="settingsPanel" aria-label="Definições">
+  <h2 class="settings-title">⚙ Definições</h2>
+  <div class="setting-row">
+    <label for="fontColor">Mudar cor de letra</label>
+    <input id="fontColor" type="color" value="#e8eef8" aria-label="Cor da letra">
+  </div>
+  <div class="setting-row">
+    <label for="nightToggle">Modo noturno</label>
+    <input id="nightToggle" type="checkbox" checked>
+  </div>
+  <div class="setting-row">
+    <label for="fontSize">Tamanho do código</label>
+    <input id="fontSize" type="range" min="8" max="32" value="11">
+    <span class="setting-value" id="fontSizeValue">11</span>
+  </div>
+  <div class="setting-row">
+    <label>Partilhar ficheiro</label>
+    <button id="shareBtn">↗ Partilhar</button>
+  </div>
+  <div class="setting-row">
+    <label>Versão do APP</label>
+    <span class="setting-value">1.1.0</span>
+  </div>
+  <div class="settings-actions">
+    <button id="fullscreenBtn">⛶ Ecrã inteiro</button>
+    <button id="clearBtn">Limpar código</button>
+  </div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+<script>
+// Tema visual: a escolha fica guardada neste navegador.
+const themeColorMeta=document.getElementById('themeColorMeta');
+const nightToggle=document.getElementById('nightToggle');
+const settingsPanel=document.getElementById('settingsPanel');
+const toast=document.getElementById('toast');
+function notify(message){
+ toast.textContent=message;toast.style.display='block';
+ clearTimeout(notify.timer);notify.timer=setTimeout(()=>toast.style.display='none',2600);
+}
+function applyTheme(theme){
+ document.documentElement.dataset.theme=theme;
+ const light=theme==='light';
+ nightToggle.checked=!light;
+ themeColorMeta.setAttribute('content',light?'#eef2f8':'#0b1220');
+ try{localStorage.setItem('codesplit-theme',theme)}catch(e){}
+}
+let savedTheme='dark';
+try{savedTheme=localStorage.getItem('codesplit-theme')||'dark'}catch(e){}
+applyTheme(savedTheme);
+nightToggle.addEventListener('change',()=>applyTheme(nightToggle.checked?'dark':'light'));
+document.getElementById('menuBtn').addEventListener('click',()=>{
+ settingsPanel.classList.toggle('open');
+});
+document.addEventListener('click',e=>{
+ if(!settingsPanel.contains(e.target)&&e.target.id!=='menuBtn')settingsPanel.classList.remove('open');
+});
+const language=document.getElementById('language'), code=document.getElementById('code');
+const fontColor=document.getElementById('fontColor');
+try{fontColor.value=localStorage.getItem('codesplit-font-color')||'#e8eef8'}catch(e){}
+function applyFontColor(color){
+ code.style.color=color;
+ try{localStorage.setItem('codesplit-font-color',color)}catch(e){}
+}
+fontColor.addEventListener('input',()=>applyFontColor(fontColor.value));
+const fontSize=document.getElementById('fontSize'),fontSizeValue=document.getElementById('fontSizeValue');
+let savedFontSize=11;
+try{savedFontSize=Number(localStorage.getItem('codesplit-font-size'))||11}catch(e){}
+fontSize.value=Math.min(32,Math.max(8,savedFontSize));
+function applyFontSize(size){
+ const n=Math.min(32,Math.max(8,Number(size)||11));
+ code.style.fontSize=n+'px';fontSizeValue.textContent=n;
+ try{localStorage.setItem('codesplit-font-size',String(n))}catch(e){}
+}
+applyFontSize(fontSize.value);
+fontSize.addEventListener('input',()=>applyFontSize(fontSize.value));
+
+document.getElementById('fullscreenBtn').addEventListener('click',async()=>{
+ try{
+  if(!document.fullscreenElement){
+   await document.documentElement.requestFullscreen();
+   try{await screen.orientation.lock('portrait')}catch(e){}
+   document.getElementById('fullscreenBtn').textContent='⤢ Sair tela cheia';
+  }else{
+   await document.exitFullscreen();
+   document.getElementById('fullscreenBtn').textContent='⛶ Tela cheia';
+  }
+ }catch(e){
+  setStatus('O navegador não permitiu o modo ecrã inteiro. Instala como app ou usa o menu do navegador.');
+ }
+});
+document.addEventListener('fullscreenchange',()=>{
+ if(!document.fullscreenElement)document.getElementById('fullscreenBtn').textContent='⛶ Tela cheia';
+});
+
+const samples = {
+ html: `<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: Arial; padding: 16px; }
+    h1 { color: #2563eb; }
+    button { padding: 10px 14px; }
+  </style>
+</head>
+<body>
+  <h1>Olá, programador!</h1>
+  <p>O teu código HTML aparece aqui.</p>
+  <button onclick="document.querySelector('p').textContent='Está a funcionar!'">
+    Testar
+  </button>
+</body>
+</html>`,
+ css: `body {
+  font-family: Arial, sans-serif;
+  padding: 16px;
+  background: #eef4ff;
+}
+h1 { color: #2563eb; }
+p { font-size: 17px; }`,
+ python: `print("Olá, mundo!")
+nome = "Programador"
+print("Bem-vindo,", nome)
+
+for numero in range(1, 6):
+    print("Número:", numero)`,
+ c: `#include <stdio.h>
+
+int main() {
+    printf("Ola, mundo!\\\\n");
+    return 0;
+}`
+};
+
+const frame=document.getElementById('output'), consoleBox=document.getElementById('console');
+const status=document.getElementById('runStatus'), editorStatus=document.getElementById('editorStatus');
+const resultType=document.getElementById('resultType'), lineCount=document.getElementById('lineCount');
+let auto=true, timer=null, pyodide=null, pyLoading=null;
+function setStatus(msg){status.textContent=msg}
+function showConsole(text){frame.style.display='none';consoleBox.style.display='block';consoleBox.textContent=text}
+function showFrame(){consoleBox.style.display='none';frame.style.display='block'}
+function updateCount(){let n=code.value.split('\n').length;lineCount.textContent=n+' linha'+(n===1?'':'s')}
+function setSample(){code.value=samples[language.value];resultType.textContent=language.value.toUpperCase();editorStatus.textContent='Exemplo de '+language.value.toUpperCase()+' carregado';updateCount();runCode()}
+function htmlRun(){showFrame();let source=code.value;if(language.value==='css'){source=`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${source}</style></head><body><h1>Pré-visualização CSS</h1><p>Altera o CSS para veres o resultado.</p><button>Botão de exemplo</button></body></html>`}
+frame.srcdoc=source;setStatus('Executado • pré-visualização atualizada')}
+// Motor Python Skulpt: descarrega uma vez e guarda os ficheiros no armazenamento local.
+const PY_ENGINE_VERSION='1.2.0';
+const PY_ENGINE_URLS={
+ core:`https://cdn.jsdelivr.net/npm/skulpt@${PY_ENGINE_VERSION}/dist/skulpt.min.js`,
+ stdlib:`https://cdn.jsdelivr.net/npm/skulpt@${PY_ENGINE_VERSION}/dist/skulpt-stdlib.js`
+};
+function openEngineDB(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open('CodeSplitPythonOffline',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('engine');
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error('Não foi possível abrir o armazenamento local.'));
+ });
+}
+async function engineGet(key){
+ const db=await openEngineDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('engine','readonly'), req=tx.objectStore('engine').get(key);
+  req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);
+  tx.oncomplete=()=>db.close();
+ });
+}
+async function enginePut(key,value){
+ const db=await openEngineDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('engine','readwrite');
+  tx.objectStore('engine').put(value,key);
+  tx.oncomplete=()=>{db.close();resolve()};
+  tx.onerror=()=>{db.close();reject(tx.error)};
+ });
+}
+function loadScriptText(source){
+ return new Promise((resolve,reject)=>{
+  const blob=new Blob([source],{type:'text/javascript'});
+  const url=URL.createObjectURL(blob), script=document.createElement('script');
+  script.src=url;
+  script.onload=()=>{URL.revokeObjectURL(url);resolve()};
+  script.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Falha ao iniciar o motor Python guardado no telemóvel.'))};
+  document.head.appendChild(script);
+ });
+}
+async function loadPython(){
+ if(window.Sk)return window.Sk;
+ if(pyLoading)return pyLoading;
+ pyLoading=(async()=>{
+  let core=await engineGet('core'), stdlib=await engineGet('stdlib');
+  if(!core||!stdlib){
+   setStatus('Primeira configuração: a descarregar Python. Precisa de internet apenas agora…');
+   try{
+    const responses=await Promise.all([fetch(PY_ENGINE_URLS.core),fetch(PY_ENGINE_URLS.stdlib)]);
+    if(responses.some(r=>!r.ok))throw new Error('O servidor não disponibilizou os ficheiros do Python.');
+    [core,stdlib]=await Promise.all(responses.map(r=>r.text()));
+    await Promise.all([enginePut('core',core),enginePut('stdlib',stdlib)]);
+   }catch(err){
+    throw new Error('O motor Python ainda não está instalado neste telemóvel. Liga-te à internet uma vez, abre novamente o Python e espera terminar a instalação. Detalhe: '+err.message);
+   }
+  }
+  setStatus('A iniciar o motor Python offline…');
+  await loadScriptText(core);
+  await loadScriptText(stdlib);
+  if(!window.Sk||!Sk.builtinFiles)throw new Error('O motor Python não iniciou corretamente.');
+  return window.Sk;
+ })();
+ try{return await pyLoading}catch(e){pyLoading=null;throw e}
+}
+async function pythonRun(){
+ showConsole('A iniciar Python…');
+ try{
+  const Sk=await loadPython();
+  consoleBox.textContent='';
+  Sk.configure({
+   output:(s)=>{consoleBox.textContent+=s},
+   read:(filename)=>{
+    const files=Sk.builtinFiles&&Sk.builtinFiles.files;
+    if(files&&Object.prototype.hasOwnProperty.call(files,filename))return files[filename];
+    throw new Error('Ficheiro Python não encontrado: '+filename);
+   }
+  });
+  await Sk.misceval.asyncToPromise(()=>Sk.importMainWithBody('<stdin>',false,code.value,true));
+  if(!consoleBox.textContent)consoleBox.textContent='Programa executado sem saída.';
+  setStatus('Python executado offline');
+ }catch(e){consoleBox.textContent=String(e);setStatus('Erro ao executar Python')}
+}
+function cRun(){
+ showConsole('EXECUÇÃO DE C\n\nO navegador não consegue compilar C sozinho.\nPara executar este código, é necessário integrar um compilador C/WebAssembly ou um serviço de compilação.\n\nO teu código está preservado no editor. HTML, CSS e Python podem ser executados nesta versão.');
+ setStatus('Compilador C não incluído nesta versão');
+}
+async function runCode(){
+ const lang=language.value;resultType.textContent=lang.toUpperCase();
+ if(lang==='html'||lang==='css')htmlRun();
+ else if(lang==='python')await pythonRun();
+ else cRun();
+}
+function scheduleRun(){updateCount();if(!auto)return;clearTimeout(timer);timer=setTimeout(runCode,550)}
+language.addEventListener('change',setSample);
+code.addEventListener('input',scheduleRun);
+document.getElementById('runBtn').addEventListener('click',runCode);
+document.getElementById('clearBtn').addEventListener('click',()=>{code.value='';updateCount();if(language.value==='html'||language.value==='css'){frame.srcdoc='';showFrame()}else showConsole('');setStatus('Editor limpo')});
+document.getElementById('autoBtn').addEventListener('click',e=>{auto=!auto;e.currentTarget.textContent=auto?'● Tempo real: ON':'○ Tempo real: OFF';e.currentTarget.classList.toggle('primary',auto);if(auto)runCode()});
+// Novo ficheiro: prepara um editor limpo e permite escolher a linguagem.
+document.getElementById('newBtn').addEventListener('click',()=>{
+ if(code.value.trim()&&!confirm('Criar um novo ficheiro? O código atual continuará guardado apenas se já o guardaste.'))return;
+ code.value='';updateCount();showFrame();frame.srcdoc='';showConsole('');
+ editorStatus.textContent='Novo ficheiro';setStatus('Novo ficheiro pronto para editar');
+ settingsPanel.classList.remove('open');
+});
+function currentFileBlob(){
+ const lang=language.value;
+ let extension=lang==='python'?'py':lang==='c'?'c':lang;
+ let content=code.value;
+ if(lang==='css')content='/* CodeSplit Mobile - CSS */\\n'+content;
+ return {blob:new Blob([content],{type:'text/plain;charset=utf-8'}),name:'codesplit-project.'+extension};
+}
+document.getElementById('saveBtn').addEventListener('click',()=>{
+ const file=currentFileBlob(),url=URL.createObjectURL(file.blob),a=document.createElement('a');
+ a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+ notify('Ficheiro preparado para guardar na memória/Downloads do telemóvel.');
+});
+document.getElementById('shareBtn').addEventListener('click',async()=>{
+ const file=currentFileBlob();
+ try{
+  const sharedFile=new File([file.blob],file.name,{type:file.blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[sharedFile]})){
+   await navigator.share({files:[sharedFile],title:'CodeSplit Mobile',text:'Ficheiro criado no CodeSplit Mobile'});
+  }else if(navigator.share){
+   await navigator.share({title:file.name,text:code.value});
+  }else{
+   const url=URL.createObjectURL(file.blob),a=document.createElement('a');
+   a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+   notify('Partilha não disponível neste navegador. O ficheiro foi preparado para guardar.');
+  }
+ }catch(err){if(err.name!=='AbortError')notify('Não foi possível abrir a partilha neste navegador.')}
+});
+document.getElementById('closeBtn').addEventListener('click',()=>{
+ if(confirm('Queres fechar o CodeSplit Mobile? Guarda o teu ficheiro antes de sair.')){
+  window.close();
+  setTimeout(()=>notify('O navegador não permite fechar esta página automaticamente. Podes sair pelo botão Voltar ou fechar o separador.'),250);
+ }
+});
+setSample();
+try{applyFontColor(localStorage.getItem('codesplit-font-color')||fontColor.value)}catch(e){applyFontColor(fontColor.value)}
+</script>
+</body>
+</html>
